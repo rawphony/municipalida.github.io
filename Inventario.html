@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Inventario – Municipalidad de Maule</title>
+
+  <link rel="stylesheet" href="inventario.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <!-- Librerías QR (globales) -->
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.10/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><i class="fa-solid fa-clipboard-list"></i><span>Inventario Municipal</span></div>
+    <nav class="actions">
+      <button id="btnNuevo" class="btn primary"><i class="fa-solid fa-plus"></i> Nuevo</button>
+      <button id="btnEscanear" class="btn"><i class="fa-solid fa-qrcode"></i> Escanear</button>
+      <button id="btnExportar" class="btn"><i class="fa-solid fa-file-arrow-down"></i> Exportar</button>
+      <label class="btn file-label">
+        <i class="fa-solid fa-file-arrow-up"></i> Importar
+        <input id="fileImport" type="file" accept="application/json" hidden>
+      </label>
+      <button id="btnSalir" class="btn danger"><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="toolbar">
+  <input id="txtBuscar" type="search"
+         placeholder="Buscar por funcionario, serie, marca, modelo, unidad..." />
+
+  <div class="filters">
+    <label for="filtroCategoria" class="sr-only">Categoría</label>
+    <select id="filtroCategoria" name="filtroCategoria">
+      <option value="">Todas las categorías</option>
+      <option value="Notebook">Notebook</option>
+      <option value="PC">PC</option>
+      <option value="Impresora">Impresora</option>
+      <option value="Tablet">Tablet</option>
+      <option value="Teléfono">Teléfono</option>
+      <option value="Otro">Otro</option>
+    </select>
+
+    <label for="filtroEstado" class="sr-only">Estado</label>
+    <select id="filtroEstado" name="filtroEstado">
+      <option value="">Todos los estados</option>
+      <option value="Entregado">Entregado</option>
+      <option value="Bodega">Bodega</option>
+      <option value="Mantenimiento">Mantenimiento</option>
+    </select>
+  </div>
+</section>
+
+
+    <section class="table-wrap">
+      <table class="table" aria-describedby="descTabla">
+        <caption id="descTabla">Listado de bienes tecnológicos registrados.</caption>
+        <thead>
+          <tr>
+            <th>ID</th><th>Funcionario(a)</th><th>Unidad</th><th>Dirección</th>
+            <th>Categoría</th><th>Marca</th><th>Modelo</th><th>Serie</th>
+            <th>Estado</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <p id="emptyMsg" class="empty">No hay registros. Crea uno con “Nuevo”.</p>
+    </section>
+  </main>
+
+  <!-- Modal: Formulario -->
+  <dialog id="modalForm" class="modal">
+    <form id="frmEquipo" class="form" method="dialog">
+      <div class="modal-header">
+        <h3 id="formTitle">Nuevo registro</h3>
+        <button type="button" class="icon-btn" id="closeForm" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <input type="hidden" id="equipoId"/>
+
+      <fieldset>
+        <legend>Datos administrativos</legend>
+        <div class="grid">
+          <label>Funcionario(a)<input required id="funcionario" /></label>
+          <label>Fecha entrega<input required id="fecha" type="date" /></label>
+          <label>Hora entrega<input required id="hora" type="time" /></label>
+          <label>Unidad<input id="unidad" /></label>
+          <label>Dirección<input id="direccion" /></label>
+          <label>Estado
+            <select id="estado">
+              <option>Entregado</option><option>Bodega</option><option>Mantenimiento</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Datos técnicos</legend>
+        <div class="grid">
+          <label>Categoría
+            <select id="categoria">
+              <option>Notebook</option><option>PC</option><option>Impresora</option>
+              <option>Tablet</option><option>Teléfono</option><option>Otro</option>
+            </select>
+          </label>
+          <label>Marca <input id="marca" /></label>
+          <label>Modelo <input id="modelo" /></label>
+          <label>N° de serie <input id="serie" /></label>
+          <label>Procesador <input id="procesador" /></label>
+          <label>Memoria RAM (GB) <input id="ram" type="number" min="0" /></label>
+          <label>Almacenamiento (GB) <input id="almacenamiento" type="number" min="0" /></label>
+          <label>Sistema Operativo <input id="so" /></label>
+          <label class="col-2">Observaciones <textarea id="observaciones" rows="2"></textarea></label>
+        </div>
+      </fieldset>
+
+      <div class="form-actions">
+        <button class="btn" type="button" id="cancelarForm">Cancelar</button>
+        <button class="btn primary" id="guardarForm" type="submit"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Detalle -->
+  <dialog id="modalView" class="modal">
+    <div class="modal-header">
+      <h3>Detalle del equipo</h3>
+      <button type="button" class="icon-btn" id="closeView" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="viewContent" class="detail"></div>
+  </dialog>
+
+  <!-- Modal: QR -->
+  <dialog id="modalQr" class="modal">
+    <div class="modal-header">
+      <h3>QR del equipo</h3>
+      <button type="button" class="icon-btn" id="closeQr" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="qr-wrap">
+      <div id="qrBox"></div>
+      <div>
+        <p id="qrInfo" class="muted"></p>
+        <button id="btnImprimir" class="btn"><i class="fa-solid fa-print"></i> Imprimir etiqueta</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Escáner -->
+  <dialog id="modalScan" class="modal">
+    <div class="modal-header">
+      <h3>Escanear código QR</h3>
+      <button type="button" class="icon-btn" id="closeScan" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="muted">Para usar la cámara abre el sitio en HTTPS (o localhost). El QR usa prefijo <code>INV:</code>.</p>
+    <div id="scanner" class="scanner"></div>
+    <div class="form-actions">
+      <button class="btn" id="btnDetener">Detener</button>
+    </div>
+  </dialog>
+
+  <footer class="footer"><small>Inventario con Firestore · QR ISO/IEC 18004:2024</small></footer>
+
+  <!-- SIEMPRE al final del body -->
+  <script type="module" src="inventario.fb.js"></script>
+</body>
+</html>
